@@ -567,3 +567,26 @@ func TestModuleAsyncInterrupt(t *testing.T) {
 		t.Fatal("code was supposed to be interrupted but that din't work")
 	}
 }
+
+func TestPendingSyncModuleSignalsAsyncInsteadOfPanicking(t *testing.T) {
+	rec, err := ParseModule("pending.js", `export const x = 1;`, func(interface{}, string) (ModuleRecord, error) {
+		return nil, fmt.Errorf("no imports")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt := New()
+	pending, _, _ := rt.NewPromise()
+	mi := &SourceTextModuleInstance{
+		moduleRecord: rec,
+		pcap:         rt.newPromiseCapability(rt.getPromise()),
+		asyncPromise: pending,
+	}
+	inst, err := mi.ExecuteModule(rt, nil, nil)
+	if err != nil {
+		t.Fatalf("ExecuteModule: %v", err)
+	}
+	if inst != nil {
+		t.Fatalf("instance = %v, want nil to signal async retry", inst)
+	}
+}
