@@ -589,3 +589,21 @@ func TestModuleTopLevelForAwait(t *testing.T) {
 		t.Fatalf("s = %v, want 6", got)
 	}
 }
+
+func TestCompileModuleMarksSuspendingBodyAsTLA(t *testing.T) {
+	rec, err := ParseModule("a.js", `for await (const v of [1]) { void v; }`, func(interface{}, string) (ModuleRecord, error) {
+		return nil, fmt.Errorf("no imports")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a parser classification miss; the compiler must derive the
+	// suspension from the compiled body and mark the module async.
+	rec.hasTLA = false
+	if err := rec.InitializeEnvironment(); err != nil {
+		t.Fatal(err)
+	}
+	if !rec.hasTLA {
+		t.Fatal("compiler did not mark a suspending module body as top-level await")
+	}
+}
