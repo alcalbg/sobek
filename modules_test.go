@@ -567,3 +567,24 @@ func TestModuleAsyncInterrupt(t *testing.T) {
 		t.Fatal("code was supposed to be interrupted but that din't work")
 	}
 }
+
+func TestModuleTopLevelAwaitWithReplacedPromiseConstructor(t *testing.T) {
+	t.Parallel()
+	fn := runModules(t, map[string]string{
+		`a.js`: `
+			const v = await Promise.resolve(8);
+			globalThis.s = v;
+		`,
+	})
+	rt := New()
+	if _, err := rt.RunString(`Promise.prototype.constructor = function(){};`); err != nil {
+		t.Fatal(err)
+	}
+	promise := fn(rt)
+	if promise.state != PromiseStateFulfilled {
+		t.Fatalf("module promise state = %v, want fulfilled", promise.state)
+	}
+	if got := rt.Get("s"); got == nil || got.ToInteger() != 8 {
+		t.Fatalf("s = %v, want 8", got)
+	}
+}

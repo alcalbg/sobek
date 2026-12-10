@@ -27,6 +27,11 @@ func (s *SourceTextModuleInstance) ExecuteModule(rt *Runtime, res, rej func(inte
 	if len(promiseP.fulfillReactions) == 1 {
 		ar := promiseP.fulfillReactions[0].asyncRunner
 		_ = ar.onFulfilled(FunctionCall{Arguments: []Value{_undefined}})
+	} else if len(promiseP.fulfillReactions) == 0 {
+		// PromiseResolve can wrap the module promise when the page replaced
+		// Promise.prototype.constructor; resolve the original so the wrapper
+		// and its async-runner reaction can settle.
+		s.pcap.resolve(_undefined)
 	}
 
 	promise := s.asyncPromise
